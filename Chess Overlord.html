@@ -1,0 +1,363 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Chess Overlord</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* layout: board left, control column right; stacks on phones. Single dark "tournament hall" look */
+:root{color-scheme:dark;--bg:#14212b;--panel:#1d303d;--line:#35505f;--fg:#eef3f2;--mute:#9db4bc;--accent:#f2b632;--light:#d9e2dc;--dark:#527a82;--bad:#ff6b57;--w:#fffdf6;--b:#10151a}
+body{background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,sans-serif;padding-block:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:940px;margin:auto;display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+header{width:100%;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+h1{margin:0;font:700 2rem Georgia,serif;user-select:none;cursor:default;touch-action:manipulation}
+#left{flex:1 1 320px;max-width:560px;min-width:0}
+#side{flex:1 1 280px;min-width:0;display:flex;flex-direction:column;gap:12px}
+#board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));aspect-ratio:1;width:100%;border:4px solid var(--line);container-type:inline-size}
+.sq{border:0;padding:0;position:relative;background:var(--light);font:9.5cqw/1 "Segoe UI Symbol","Noto Sans Symbols2",serif;cursor:pointer;touch-action:manipulation}
+.sq.d{background:var(--dark)}
+.sq.last{box-shadow:inset 0 0 0 100px #4aa8ff55}
+.sq.sel{box-shadow:inset 0 0 0 4px var(--accent)}
+.sq.chk{background:var(--bad)}
+.sq.tg::after{content:"";position:absolute;inset:36%;border-radius:50%;background:#0007}
+.pw{color:var(--w);text-shadow:0 0 2px #000,0 0 2px #000,0 2px 3px #000}.pb{color:var(--b);text-shadow:0 0 2px #fff8}
+.sq sup{position:absolute;right:2px;bottom:2px;font:700 2.6cqw system-ui;background:var(--accent);color:#000;padding:0 3px;text-shadow:none}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+button.u,select{font:inherit;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:6px 10px;cursor:pointer}
+button.u[aria-pressed=true]{background:var(--accent);color:#000;border-color:var(--accent)}
+button:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+#status{font-weight:700;font-size:1.1rem}
+#say,.m{color:var(--mute)}
+#log{max-height:110px;overflow:auto;font-variant-numeric:tabular-nums;color:var(--mute)}
+#admin{border-color:var(--accent)}
+label{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.sqbtn{width:72px;aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+button.u.sqbtn{padding:4px}.sqbtn img{width:44px;height:44px;object-fit:contain;border-radius:3px}.sqbtn span{font-size:.75rem;line-height:1}
+#tiers{align-items:center}
+.sq .sk{position:absolute;inset:7%;width:86%;height:86%;object-fit:cover;border-radius:12%;border:2px solid var(--w)}
+.sq .sk.pb{filter:invert(.88)}
+.sq sup.ty{font:6cqw/1 "Segoe UI Symbol","Noto Sans Symbols2",serif;padding:0 2px;border-radius:3px;background:var(--accent)}
+.sq sup.ty .pw,.sq sup.ty .pb{display:block}
+.sq.sq.kill{background:#ffe600;box-shadow:inset 0 0 0 3px #a88f00}.sq.kill::after{display:none}
+#foe{margin-top:12px;display:flex;gap:14px;align-items:center;background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:10px}
+#face{width:96px;flex:none}#face svg{display:block;width:100%}#foe>div:last-child{min-width:0}#talk{margin:4px 0 0;overflow-wrap:anywhere}
+.talking .mouth{transform-origin:50px 73px;animation:talk .22s ease-in-out 5}
+@keyframes talk{50%{transform:scaleY(.4)}}
+@media (prefers-reduced-motion:reduce){.talking .mouth{animation:none}}
+#dealer{margin-top:12px;background:#241a30;border:2px solid #7a3fb0;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:10px}
+.dhead{display:flex;gap:12px;align-items:center}.dhead svg{width:80px;flex:none}.dhead>div,.good>div:first-child{min-width:0}
+.good{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;border-top:1px solid #7a3fb066;padding-top:8px}.good>div:first-child{flex:1 1 200px}
+button.u:disabled{opacity:.45;cursor:default}
+.sq .glow{text-shadow:0 0 2px #000,0 0 6px #c46bff,0 0 12px #c46bff}
+#amount{font:inherit;width:9em;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:6px}
+.pname{cursor:default;user-select:none;touch-action:manipulation}
+</style>
+<main>
+<header><h1 id="title">♞ Chess Overlord</h1><button class="u" id="resetall">Reset</button></header>
+<div id="left"><div id="board"></div></div>
+<div id="side">
+ <div class="box"><div id="status" aria-live="polite"></div><div id="say"></div></div>
+ <div class="box">
+  <label>Opponent <select id="mode">
+   <option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option><option value="expert">Expert</option><option value="imp">Impossible</option>
+   <option value="claude">Claude AI (real Claude)</option><option value="gpt">ChatGPT-style bot (simulated)</option><option value="two">Two players</option></select></label>
+  <label>You play <select id="color"><option value="1">White</option><option value="-1">Black</option></select></label>
+  <div class="row"><button class="u" id="new">New game</button><button class="u" id="undo">Undo</button><button class="u" id="sound" aria-pressed="true">Voices on</button></div>
+ </div>
+ <div class="box" id="admin" hidden>
+  <b>Secret panel</b>
+  <div class="row" id="tiers"><button class="u sqbtn" data-t="nuke" aria-label="Nuke" title="Nuke"><img id="rocket" alt="" src="data:image/jpeg;base64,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"><span>Nuke</span></button><button class="u sqbtn" data-t="admin" aria-label="Admin" title="Admin"><img id="hammer" alt="" src="data:image/png;base64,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"><span>Admin</span></button><button class="u" id="close">Hide</button></div>
+  <div class="m" id="help"></div>
+  <label>Piece <select id="piece"><option value="6">King</option><option value="5" selected>Queen</option><option value="4">Rook</option><option value="3">Bishop</option><option value="2">Knight</option><option value="1">Pawn</option><option value="7">Amazon (queen + knight)</option><option value="8">Chancellor (rook + knight)</option><option value="9">Archbishop (bishop + knight)</option></select></label>
+  <div class="row" id="tools"></div>
+  <div class="row"><button class="u" id="freeze" aria-pressed="false">Freeze opponent</button><button class="u" id="army">Queen all my pawns</button><button class="u" id="hint">Best move hint</button><button class="u" id="win">Instant win</button></div>
+ </div>
+ <div class="box"><b>Moves</b><div id="log">No moves yet.</div></div>
+</div>
+</main>
+<script id="engine">
+// board: 64 ints, + white, - black. 1P 2N 3B 4R 5Q 6K 7Amazon 8Chancellor 9Archbishop
+const VAL=[0,100,320,330,500,900,0,1250,880,860];
+const N=[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]],D=[[1,1],[1,-1],[-1,1],[-1,-1]],O=[[1,0],[-1,0],[0,1],[0,-1]];
+const SLIDE={3:D,4:O,5:D.concat(O),7:D.concat(O),8:O,9:D},LEAP={2:N,6:D.concat(O),7:N,8:N,9:N};
+function start(){const b=Array(64).fill(0),r=[4,2,3,5,6,3,2,4];for(let i=0;i<8;i++){b[i]=-r[i];b[8+i]=-1;b[48+i]=1;b[56+i]=r[i]}return{b,k:Array(64).fill(0),t:1,c:15,ep:-1}}
+function lineHit(b,from,to){const dx=to%8-from%8,dy=(to>>3)-(from>>3),ax=Math.abs(dx),ay=Math.abs(dy);if(ax*ay===2)return true;if(dx&&dy&&ax!==ay)return false;
+ for(let i=1,n=Math.max(ax,ay);i<n;i++)if(b[from+i*(Math.sign(dy)*8+Math.sign(dx))])return false;return true}
+const dist=(a,b)=>Math.max(Math.abs(a%8-b%8),Math.abs((a>>3)-(b>>3)));
+const straight=(a,b)=>a%8===b%8||a>>3===b>>3||Math.abs(a%8-b%8)===Math.abs((a>>3)-(b>>3));
+// k: 1 nuke, 2 admin, 3 secret pawn, 4 secret king, 5 secret bishop
+function secretHit(b,from,to,k){if(k===2||k===5)return true;if(k===4)return dist(from,to)===1;if(k===3)return dist(from,to)<=5&&straight(from,to)&&lineHit(b,from,to);return lineHit(b,from,to)}
+function attacked(b,s,by,k){const x=s%8,y=s>>3;
+ if(k)for(let i=0;i<64;i++)if(k[i]&&b[i]*by>0&&i!==s&&secretHit(b,i,s,k[i]))return true;const at=(dx,dy)=>{const X=x+dx,Y=y+dy;return X<0||X>7||Y<0||Y>7?null:b[Y*8+X]};
+ if(at(-1,by)===by||at(1,by)===by)return true;
+ for(const[dx,dy]of N){const p=at(dx,dy);if(p*by>0&&LEAP[Math.abs(p)]&&Math.abs(p)!==6)return true}
+ for(const[dx,dy]of SLIDE[5]){const diag=dx&&dy;for(let i=1;i<8;i++){const p=at(dx*i,dy*i);if(p===null)break;if(!p)continue;if(p*by>0){const a=Math.abs(p);if(i===1&&a===6)return true;if(diag?[3,5,7,9].includes(a):[4,5,7,8].includes(a))return true}break}}
+ return false}
+function inCheck(g,side){const k=[];for(let i=0;i<64;i++)if(g.b[i]===6*side)k.push(i);return k.length===1&&g.k[k[0]]!==4&&attacked(g.b,k[0],-side,g.k)}
+function pseudo(g){const{b,t}=g,out=[];for(let s=0;s<64;s++){const p=b[s];if(p*t<=0)continue;const a=Math.abs(p),x=s%8,y=s>>3;
+ const add=(to,extra)=>{if(g.k[to]!==4)out.push(Object.assign({f:s,to},extra))};
+ if(g.k[s]>=3){const k=g.k[s];for(let to=0;to<64;to++)if(to!==s&&b[to]*t<=0&&(k===5||(k===4?!b[to]||dist(s,to)===1:secretHit(b,s,to,3))))add(to);continue}
+ if(g.k[s]===2){for(let to=0;to<64;to++)if(b[to]*t<=0)add(to);continue}
+ if(g.k[s]===1){for(let to=0;to<64;to++)if(to!==s&&b[to]*t<=0&&lineHit(b,s,to))add(to);continue}
+ if(a===1){const ny=y-t;if(ny<0||ny>7)continue;const pr=(to,e)=>{if(ny===0||ny===7)for(const q of[5,4,3,2])add(to,{pr:q});else add(to,e)};
+  const one=ny*8+x;if(!b[one]){pr(one);const home=t>0?6:1;if(y===home&&!b[one-8*t])add(one-8*t,{dbl:one})}
+  for(const dx of[-1,1]){const X=x+dx;if(X<0||X>7)continue;const to=ny*8+X;if(b[to]*t<0)pr(to);else if(to===g.ep&&!b[to]&&b[y*8+X]===-t)add(to,{ep:y*8+X})}continue}
+ for(const[dx,dy]of LEAP[a]||[]){const X=x+dx,Y=y+dy;if(X>=0&&X<8&&Y>=0&&Y<8&&b[Y*8+X]*t<=0)add(Y*8+X)}
+ for(const[dx,dy]of SLIDE[a]||[]){for(let X=x+dx,Y=y+dy;X>=0&&X<8&&Y>=0&&Y<8;X+=dx,Y+=dy){const q=b[Y*8+X];if(q*t>0)break;add(Y*8+X);if(q)break}}
+ const h=t>0?60:4,bit=t>0?1:4;
+ if(a===6&&s===h&&!attacked(b,h,-t,g.k)){
+  if(g.c&bit&&b[h+3]===4*t&&!b[h+1]&&!b[h+2]&&!attacked(b,h+1,-t,g.k))add(h+2,{rf:h+3,rt:h+1});
+  if(g.c&bit*2&&b[h-4]===4*t&&!b[h-1]&&!b[h-2]&&!b[h-3]&&!attacked(b,h-1,-t,g.k))add(h-2,{rf:h-4,rt:h-1})}
+ }return out}
+const CM={60:12,63:14,56:13,4:3,7:11,0:7};
+function make(g,m){if(m.swap){const b=g.b.slice(),k=g.k.slice();[b[m.f],b[m.to]]=[b[m.to],b[m.f]];[k[m.f],k[m.to]]=[k[m.to],k[m.f]];return{b,k,t:-g.t,c:g.c&(CM[m.f]??15)&(CM[m.to]??15),ep:-1}}const b=g.b.slice(),k=g.k.slice();k[m.to]=k[m.f];k[m.f]=0;if(m.ep!==undefined)k[m.ep]=0;if(m.rf!==undefined){k[m.rt]=k[m.rf];k[m.rf]=0}let p=b[m.f];b[m.f]=0;if(m.pr)p=m.pr*g.t;b[m.to]=p;if(m.ep!==undefined)b[m.ep]=0;if(m.rf!==undefined){b[m.rt]=b[m.rf];b[m.rf]=0}
+ return{b,k,t:-g.t,c:g.c&(CM[m.f]??15)&(CM[m.to]??15),ep:m.dbl??-1}}
+function legal(g){return pseudo(g).filter(m=>!inCheck(make(g,m),g.t))}
+const alive=(g,s)=>g.b.includes(6*s);
+function evaluate(g){let v=0;for(let i=0;i<64;i++){const p=g.b[i];if(!p)continue;const a=Math.abs(p),s=Math.sign(p),x=i%8,y=i>>3,c=7-Math.abs(x-3.5)-Math.abs(y-3.5),adv=s>0?6-y:y-1;
+ let q=VAL[a];if(a===1)q+=adv*adv*3+c*3;else if(a===6)q-=c*8;else q+=c*(a===2||a===3?8:2);v+=q*s}return v*g.t}
+let deadline=0,nodes=0;
+const order=(g,ms,first)=>ms.map(m=>{const v=g.b[m.to];let s=v?10*VAL[Math.abs(v)]-VAL[Math.abs(g.b[m.f])]/10+1000:0;if(m.pr)s+=VAL[m.pr];if(first&&m.f===first.f&&m.to===first.to)s=1e9;return[s,m]}).sort((a,b)=>b[0]-a[0]).map(x=>x[1]);
+const tt=new Map();
+function search(g,d,al,be,ply){
+ if((++nodes&1023)===0&&Date.now()>deadline)throw 'time';
+ if(!alive(g,g.t))return-100000+ply;
+ const q=d<=0;
+ if(q){const s=evaluate(g);if(s>=be||d<-5)return s;if(s>al)al=s}
+ const key=q?null:g.b.join()+g.t+g.c+g.ep,hit=key&&tt.get(key);
+ let ms=pseudo(g);if(q)ms=ms.filter(m=>g.b[m.to]||m.pr);
+ let any=false,best;
+ for(const m of order(g,ms,hit)){const n=make(g,m);if(inCheck(n,g.t))continue;any=true;const s=-search(n,d-1,-be,-al,ply+1);if(s>=be)  {if(key&&tt.size<200000)tt.set(key,m);return s}if(s>al){al=s;best=m}}
+ if(!q&&!any)return inCheck(g,g.t)?-100000+ply:0;
+ if(key&&best&&tt.size<200000)tt.set(key,best);
+ return al}
+function bestMove(g,depth,ms,noise){const moves=order(g,legal(g));if(!moves.length)return null;let best=moves[0];deadline=Date.now()+ms;tt.clear();
+ try{for(let d=1;d<=depth;d++){let al=-1e9,cur=null;for(const m of order(g,moves,best)){const n=make(g,m);const jitter=noise?Math.random()*noise:0;const s=-search(n,d-1,-1e9,-(al-jitter),1)+jitter;if(s>al){al=s;cur=m}}best=cur||best;if(al>90000)break}}catch(e){if(e!=='time')throw e}
+ return best}
+function choose(g,level){const ms=legal(g);
+ if(level==='easy')return Math.random()<.65?ms[Math.random()*ms.length|0]:bestMove(g,1,500,150);
+ const L={medium:[2,2000,60],gpt:[2,2000,35],hard:[3,3000,10],expert:[5,2000,0],imp:[30,5000,0]}[level];return bestMove(g,...L)}
+</script>
+<script>
+const $=id=>document.getElementById(id);
+const GL=['','♟','♞','♝','♜','♛','♚','♛','♜','♝'],NAME=['','pawn','knight','bishop','rook','queen','king','amazon','chancellor','archbishop'],TAG={7:'A',8:'C',9:'Ar'};
+let g=start(),hist=[],log=[],sel=null,ctl=false,last=null,over='',busy=false,token=0,human=1,tier=null,tool=null,grab=null,frozen=false,say='',hintMove=null,sample=null;
+const sq=i=>'abcdefgh'[i%8]+(8-(i>>3));
+const mode=()=>$('mode').value;
+if(window.claude?.use)window.claude.use('sample').then(s=>sample=s,()=>{});
+const board=$('board');
+for(let i=0;i<64;i++){const e=document.createElement('button');e.className='sq';e.onclick=()=>click(i);board.appendChild(e)}
+function render(){
+ const flip=human<0&&mode()!=='two',targets=sel!==null&&!ctl?legal(g).filter(m=>m.f===sel).map(m=>m.to):[];
+ for(let v=0;v<64;v++){const i=flip?63-v:v,e=board.children[v],p=g.b[i],a=Math.abs(p);e.onclick=()=>click(i);
+  e.className='sq'+(((i%8)+(i>>3))%2?' d':'');
+  if(last&&(last.f===i||last.to===i)||hintMove&&(hintMove.f===i||hintMove.to===i))e.classList.add('last');
+  if(sel!==null&&!ctl&&legal(g).some(m=>m.f===sel&&(m.to===i&&p||m.ep===i)))e.classList.add('kill');
+  if(sel===i||grab===i)e.classList.add('sel');if(targets.includes(i))e.classList.add('tg');
+  if(a===6&&inCheck(g,Math.sign(p)))e.classList.add('chk');
+  e.innerHTML=p&&g.k[i]>2?`<span class="${p>0?'pw':'pb'} glow">${GL[a]}\uFE0E</span><sup>★</sup>`:p&&g.k[i]?`<img class="sk ${p>0?'':'pb'}" alt="" src="${$(g.k[i]===1?'rocket':'hammer').src}"><sup class="ty"><span class="${p>0?'pw':'pb'}">${GL[a]}\uFE0E</span>${TAG[a]||''}</sup>`:p?`<span class="${p>0?'pw':'pb'}">${GL[a]}︎</span>${TAG[a]?`<sup>${TAG[a]}</sup>`:''}`:'';
+  e.setAttribute('aria-label',sq(i)+(p?` ${p>0?'white':'black'} ${['','nuke ','admin ','secret ','secret ','secret '][g.k[i]]}${NAME[a]}`:''))}
+ $('status').textContent=over||(busy?'Opponent is thinking…':`${g.t>0?'White':'Black'} to move${inCheck(g,g.t)?' — check!':''}`);
+ $('say').textContent=/^(Claude|Bot): /.test(say)?'':say;
+ window.foeUpdate?.();
+ if($('dealer'))dealerUpdate();
+ $('log').textContent=log.length?log.join('  ·  '):'No moves yet.';
+}
+function checkOver(){over='';const w=g.t>0?'Black':'White';
+ if(!alive(g,1))over='Black wins. The white king is gone.';else if(!alive(g,-1))over='White wins. The black king is gone.';
+ else if(!legal(g).length)over=inCheck(g,g.t)?`Checkmate. ${w} wins.`:'Stalemate. Draw.';
+ else if(g.b.every(p=>!p||Math.abs(p)===6))over='Only kings remain. Draw.'}
+const save=()=>hist.push({g,last,log:log.slice()});
+function play(m){save();const n=g.b[m.to]||m.ep!==undefined?'×':'–';log.push(sq(m.f)+n+sq(m.to));g=make(g,m);last=m;sel=null;hintMove=null;checkOver();render();next()}
+function cancel(){token++;busy=false;if(worker){worker.terminate();worker=null}}
+let worker=null;
+function think(state,level){return new Promise(res=>{
+ try{const src=$('engine').textContent+';onmessage=e=>postMessage(choose(e.data.g,e.data.l))';
+  worker=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
+  worker.onmessage=e=>res(e.data);worker.onerror=()=>res(choose(state,level));worker.postMessage({g:state,l:level})}
+ catch(e){setTimeout(()=>res(choose(state,level)),30)}})}
+const GPT={take:["Great question! The answer is: I'm taking that piece.","Certainly! Here's a capture for you."],move:["Sure! Here's a thoughtful developing move.","Absolutely. Let's delve into the center.","Here's a balanced approach to this position."]};
+async function askClaude(state){
+ const ms=legal(state),uci=m=>sq(m.f)+sq(m.to)+(m.pr?' pnbrq'[m.pr].trim():'');
+ const rows=[];for(let y=0;y<8;y++)rows.push((8-y)+' '+state.b.slice(y*8,y*8+8).map(p=>p?(p>0?'PNBRQKMCA':'pnbrqkmca')[Math.abs(p)-1]:'.').join(' '));
+ const prompt=`You are playing ${state.t>0?'White (uppercase)':'Black (lowercase)'} in chess and want to win. M=amazon, C=chancellor, A=archbishop.\n${rows.join('\n')}\n  a b c d e f g h\nLegal moves: ${ms.map(uci).join(' ')}\nThink briefly about threats and hanging pieces. Reply with exactly two lines:\nMOVE: <one legal move from the list>\nSAY: <one short playful taunt>`;
+ const r=await sample(prompt,{cache:false});
+ const mv=/MOVE:\s*\**([a-h][1-8][a-h][1-8][nbrq]?)/i.exec(r.text),t=/SAY:\s*(.+)/i.exec(r.text);
+ const m=mv&&ms.find(m=>uci(m)===mv[1].toLowerCase());if(!m)throw new Error('bad move');
+ return{m,say:t?'Claude: '+t[1].trim():''}}
+async function next(){
+ if(over||mode()==='two'||g.t===human)return;
+ if(frozen){g={...g,t:human,ep:-1};say='Opponent is frozen. Move again.';checkOver();render();return}
+ busy=true;render();const mine=++token,state=g,lv=mode();let m=null,line='';
+ await new Promise(r=>setTimeout(r,250));if(mine!==token)return;
+ if(lv==='claude'){
+  try{if(!sample)throw new Error('none');({m,say:line}=await askClaude(state))}
+  catch(e){if(mine!==token)return;line='Claude could not be reached or gave no usable move, so the built-in Hard engine played this one.';m=await think(state,'hard')}}
+ else{m=await think(state,lv);if(lv==='gpt'&&m){const a=state.b[m.to]?GPT.take:GPT.move;line='Bot: '+a[Math.random()*a.length|0]}}
+ if(mine!==token)return;busy=false;say=line;if(m)play(m);else{checkOver();render()}}
+function edit(fn){cancel();save();fn();g={...g,b:g.b,ep:-1};sel=grab=null;ctl=false;last=hintMove=null;checkOver();render()}
+const mine=()=>mode()==='two'?g.t:human;
+function click(i){
+ if(placing)return placeSecret(i);
+ if(tier&&tool){
+  if(tool==='add'){const p=+$('piece').value;if(Math.abs(g.b[i])===6)return;if(p===1&&(i<8||i>55))return;edit(()=>{g={...g,b:g.b.slice(),k:g.k.slice()};g.b[i]=p*mine();g.k[i]=tier==='admin'?2:1});return}
+  if(tool==='remove'){if(!g.b[i])return;edit(()=>{g={...g,b:g.b.slice(),k:g.k.slice()};g.b[i]=0;g.k[i]=0});return}
+  if(tool==='blast'){edit(()=>{g={...g,b:g.b.slice(),k:g.k.slice()};for(let dy=-1;dy<2;dy++)for(let dx=-1;dx<2;dx++){const x=i%8+dx,y=(i>>3)+dy,j=y*8+x;if(x>=0&&x<8&&y>=0&&y<8&&Math.abs(g.b[j])!==6){g.b[j]=0;g.k[j]=0}}});say='Boom. Everything but kings in a 3×3 area is gone.';render();return}
+  if(tool==='move'){if(grab===null||i===grab){grab=grab===i?null:g.b[i]?i:null;render();return}
+   if(g.k[i]===4)return;const from=grab;edit(()=>{g={...g,b:g.b.slice(),k:g.k.slice()};g.b[i]=g.b[from];g.k[i]=g.k[from];g.b[from]=0;g.k[from]=0});return}}
+ if(over||busy||(mode()!=='two'&&g.t!==human))return;
+ const ms=legal(g).filter(m=>m.f===sel&&m.to===i);
+ if(ms.length&&!ctl){const want=tier?+$('piece').value:5;play(ms.find(m=>m.pr===want)||ms[0]);return}
+ if(sel!==null&&(g.k[sel]===2||g.k[sel]===5)&&i===sel&&!ctl){ctl=true;grab=null;say=g.k[sel]===5?'Swap mode: click any piece to trade places with it.':'Control mode: click any piece, then its new square. Click your Admin again to cancel.';render();return}
+ if(ctl&&i===sel){ctl=false;sel=grab=null;say='';render();return}
+ if(ctl&&sel!==null&&g.k[sel]===5){
+  if(!g.b[i])return;const m={f:sel,to:i,swap:true},end=x=>x<8||x>55;
+  if((Math.abs(g.b[i])===1&&g.k[i]!==3&&end(sel))||inCheck(make(g,m),g.t)){say='That swap is not allowed.';render();return}
+  ctl=false;say='';play(m);return}
+ if(ctl&&sel!==null){
+  if(grab===null){if(g.b[i]){grab=i;say='Admin power: click where this piece should go. It uses your turn.'}render();return}
+  const m={f:grab,to:i},pawnEnd=Math.abs(g.b[grab])===1&&(i<8||i>55);
+  if(i!==grab&&Math.abs(g.b[i])!==6&&g.k[i]!==4&&!pawnEnd&&!inCheck(make(g,m),g.t)){grab=null;say='';ctl=false;play(m);return}
+  grab=null;say='That admin move is not allowed.';render();return}
+ grab=null;ctl=false;sel=g.b[i]*g.t>0?i:null;
+ say=sel!==null&&g.k[sel]===5?'Secret bishop: go anywhere, or click it again to swap.':sel!==null&&g.k[sel]===2?'Admin: click any square to go there or destroy that piece. Click the Admin again to move other pieces.':'';render()}
+const TOOLS={add:'Add special piece',remove:'Remove piece',blast:'Nuke blast',move:'Move any piece'};
+function panel(){
+ $('tools').innerHTML='';for(const k in TOOLS){if(!tier||(k==='move'&&tier!=='admin'))continue;const b=document.createElement('button');b.className='u';b.textContent=TOOLS[k];b.setAttribute('aria-pressed',tool===k);b.onclick=()=>{tool=tool===k?null:k;grab=null;ctl=false;sel=null;panel();render()};$('tools').appendChild(b)}
+ for(const b of $('tiers').querySelectorAll('[data-t]'))b.setAttribute('aria-pressed',tier===b.dataset.t);
+ $('help').textContent=!tier?'Pick Nuke or Admin.':tool==='add'?(tier==='admin'?'The Admin piece goes anywhere and destroys any enemy. Click it twice to move other pieces. ':'The Nuke piece moves and kills in queen, bishop, king, pawn and knight directions. ')+'Click any square to put your chosen piece there. Click a pawn to swap it. Click the lit tool again to play.':tool==='move'?'Click any piece of either team, then click where it should go.':tool==='remove'?'Click a piece to delete it.':tool==='blast'?'Click a square to clear the 3×3 around it. Kings survive.':'Pick a tool. With no tool selected you play normally.'}
+for(const b of $('tiers').querySelectorAll('[data-t]'))b.onclick=()=>{tier=b.dataset.t;tool='add';grab=null;panel();render()};
+function resume(){if(!busy)next()}
+function closePanel(){$('admin').hidden=true;tool=null;tier=null;grab=null;frozen=false;$('freeze').setAttribute('aria-pressed',false);panel();render();resume()}
+$('close').onclick=closePanel;
+// after editing, "resume" happens when the tool is switched off
+$('tools').addEventListener('click',()=>{if(!tool)resume()});
+let clicks=[];$('title').onclick=()=>{const n=Date.now();clicks=clicks.filter(t=>n-t<1200);clicks.push(n);if(clicks.length>=3){clicks=[];if($('admin').hidden){$('admin').hidden=false;panel()}else closePanel()}};
+$('freeze').onclick=()=>{frozen=!frozen;$('freeze').setAttribute('aria-pressed',frozen);if(frozen&&busy){cancel();g={...g,t:human,ep:-1};checkOver()}render()};
+$('army').onclick=()=>{const s=mine();edit(()=>{g={...g,b:g.b.map(p=>p===s?5*s:p)}});if(!tool)resume()};
+$('win').onclick=()=>{const s=mine();edit(()=>{g={...g,b:g.b.map(p=>p===-6*s?0:p)}})};
+$('hint').onclick=async()=>{if(over||busy)return;const t=++token;say='Looking for the best move…';render();const m=await think(g,'expert');if(t!==token||!m)return;hintMove=m;say=`Hint: ${sq(m.f)} to ${sq(m.to)}.`;render()};
+function reset(){cancel();g=start();hist=[];log=[];sel=grab=null;ctl=false;placing=null;paid=false;shopNote='Psst… care to buy something?';last=hintMove=null;over='';human=+$('color').value;
+ say=mode()==='claude'?'Claude is ready. It uses your Claude usage and may ask permission on its first move.':mode()==='gpt'?'This is an imitation bot built into the page. It is not connected to ChatGPT.':mode()==='imp'?'Impossible thinks for up to 5 seconds a move.':'';render();next()}
+$('new').onclick=reset;$('mode').onchange=reset;$('color').onchange=reset;
+$('undo').onclick=()=>{cancel();let h=hist.pop();while(h&&mode()!=='two'&&h.g.t!==human&&hist.length)h=hist.pop();if(!h)return render();({g,last,log}=h);sel=grab=null;ctl=false;hintMove=null;say='';checkOver();render();next()};
+render();
+</script>
+<script>
+// Voices: short synthesized blips, one per syllable, with a pitch for each character
+let actx=null,soundOn=true,voices=[];
+const VOICE={easy:[620,'sine'],medium:[400,'triangle'],hard:[170,'square'],expert:[300,'sawtooth'],imp:[85,'sawtooth'],claude:[350,'sine'],gpt:[480,'square'],dealer:[130,'triangle']};
+function unlock(){try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}}
+addEventListener('pointerdown',unlock);addEventListener('keydown',unlock);
+let until=0;
+function hush(){until=0;for(const o of voices)try{o.stop()}catch(e){}voices=[]}
+function speak(who,text){if(!soundOn||!actx||!text)return;if(who!=='dealer'||voices.length>30)hush();const from=Math.max(actx.currentTime,until)+.02;const[f,type]=VOICE[who],n=Math.min(18,Math.max(2,Math.round(text.length/3)));
+ for(let i=0;i<n;i++){const t=from+i*.085,o=actx.createOscillator(),v=actx.createGain();o.type=type;o.frequency.value=f*(.85+Math.random()*.4);
+  v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(type==='sine'||type==='triangle'?.16:.06,t+.012);v.gain.linearRampToValueAtTime(0,t+.07);
+  o.connect(v).connect(actx.destination);o.start(t);o.stop(t+.075);voices.push(o)}until=from+n*.085}
+$('sound').onclick=()=>{soundOn=!soundOn;if(!soundOn)hush();$('sound').textContent=soundOn?'Voices on':'Voices off';$('sound').setAttribute('aria-pressed',soundOn)};
+// Opponent box: original cartoon faces drawn in SVG, one per mode
+(()=>{
+const WHO={easy:['Pip (Easy)','#8fd694','round'],medium:['Milo (Medium)','#7cc4e8','round'],hard:['Brock (Hard)','#e8b35c','square'],expert:['Vera (Expert)','#b58be0','square'],imp:['Overlord (Impossible)','#d9433b','horns'],claude:['Claude','#e9926a','cloud'],gpt:['ChatGPT-style bot','#5fc9b0','robot']};
+const T={
+ easy:{hi:"Hi! I'm still learning. Be nice!",think:["Hmm… which one is the horsey?","Um… give me a second.","Can pawns go backwards? No?"],good:["Yay, I got one!"],bad:["Oh no, my piece!"],won:"I won?! Really?!",lost:"Aww… you're really good!"},
+ medium:{hi:"Ready for a fair game?",think:["Let me see…","Interesting position.","One moment."],good:["That one's mine."],bad:["Ouch. Nice one."],won:"Good game! This one is mine.",lost:"You're good. Well played."},
+ hard:{hi:"Don't expect mercy.",think:["Calculating your mistakes…","You left something open, didn't you?","Patience."],good:["Thanks for the gift."],bad:["Lucky shot."],won:"Too easy.",lost:"Hm. You're stronger than I thought."},
+ expert:{hi:"Show me your best opening.",think:["I see several ways to hurt you.","Deep in thought…","Your king looks nervous."],good:["Precisely as planned."],bad:["A sacrifice. Probably."],won:"A textbook finish.",lost:"Impressive. You're very good."},
+ imp:{hi:"Kneel before the Overlord.",think:["I have already seen your defeat…","Tick. Tock. Mortal.","So many ways to crush you.","Your pieces are trembling."],good:["DELICIOUS."],bad:["You DARE?!"],won:"MWAHAHA! Bow to me!",lost:"Impossible… you actually beat me."},
+ claude:{hi:"Hello! Let's see what you've got.",think:["Hmm, let me think this through…","There's a tempting move here…","Checking for traps."],good:["I'll take that, thank you."],bad:["Well spotted!"],won:"Good game! Rematch?",lost:"You got me. Brilliantly played!"},
+ gpt:{hi:"Hello! How can I defeat you today?",think:["Processing your request…","Great position! Let me elaborate…","Generating a move…"],good:["Certainly! Capture complete."],bad:["I apologize for losing that piece."],won:"I hope this checkmate was helpful!",lost:"You're absolutely right. You win."}};
+const box=document.createElement('div');box.id='foe';box.innerHTML='<div id="face"></div><div><b id="who"></b><p id="talk" aria-live="polite"></p></div>';$('left').appendChild(box);
+let line='',mood='idle',prevBusy=false,prevSay='',prevMat=null,prevMode='',timer=null,drawn='';
+const pick=a=>a[Math.random()*a.length|0];
+function svg(m,mood){const[,c,shape]=WHO[m],k='#111',evil=m==='imp'||m==='expert'||(m==='hard'&&mood!=='sad');
+ const head={round:`<circle cx="50" cy="54" r="40" fill="${c}"/>`,square:`<rect x="12" y="16" width="76" height="76" rx="16" fill="${c}"/>`,horns:`<path d="M20 38L10 4L40 20ZM80 38L90 4L60 20Z" fill="#f3e6c4"/><circle cx="50" cy="55" r="39" fill="${c}"/>`,cloud:`<g fill="${c}"><circle cx="35" cy="40" r="25"/><circle cx="66" cy="40" r="25"/><circle cx="30" cy="65" r="23"/><circle cx="70" cy="65" r="23"/><circle cx="50" cy="62" r="31"/></g>`,robot:`<path d="M50 18V6" stroke="${c}" stroke-width="4"/><circle cx="50" cy="6" r="5" fill="${c}"/><rect x="10" y="18" width="80" height="72" rx="8" fill="${c}"/>`}[shape];
+ const wide=mood==='shock'?11:8,look=mood==='think'?-4:0;
+ const eyes=[34,66].map(x=>`<circle cx="${x}" cy="46" r="${wide}" fill="#fff"/><circle cx="${x+look/2}" cy="${46+look}" r="4" fill="${m==='imp'?'#c00':k}"/>`).join('');
+ let brow='';if(mood==='sad')brow='M24 36L42 29M76 36L58 29';else if(evil||mood==='happy'&&m==='hard')brow='M23 29L43 38M77 29L57 38';else if(mood==='think')brow='M25 32L43 32M57 27L75 31';
+ const mouth=mood==='sad'?'M33 78Q50 62 67 78':mood==='shock'?'M42 73a8 8 0 1 0 16 0a8 8 0 1 0-16 0':mood==='think'?'M38 73L62 70':mood==='happy'||evil?'M29 66Q50 90 71 66Z':'M35 69Q50 80 65 69';
+ const fill=mood==='shock'||((mood==='happy'||evil)&&mouth.endsWith('Z'))?'#40100f':'none';
+ return `<svg viewBox="0 0 100 100" role="img" aria-label="${WHO[m][0]}, ${mood}">${head}${eyes}<path d="${brow}" stroke="${k}" stroke-width="4" stroke-linecap="round"/><path class="mouth" d="${mouth}" fill="${fill}" stroke="${k}" stroke-width="3.5" stroke-linejoin="round"/>${evil&&fill!=='none'&&mood!=='shock'?'<path d="M36 69l4 7 4-6M56 70l4 6 4-7" fill="#fff"/>':''}${mood==='sad'?'<path d="M30 55q-6 10 0 12q6-2 0-12" fill="#6cf"/>':''}</svg>`}
+function draw(){const m=mode(),key=m+mood+line;if(key===drawn)return;drawn=key;
+ $('who').textContent=WHO[m][0];$('talk').textContent=line;$('face').innerHTML=svg(m,mood);speak(m,line);
+ const f=$('face');f.classList.remove('talking');void f.offsetWidth;f.classList.add('talking')}
+window.foeUpdate=()=>{const m=mode();box.hidden=m==='two';if(m==='two'){clearInterval(timer);prevMode=m;return}
+ const t=T[m],mat=[0,0];for(const p of g.b)if(p)mat[p*human>0?0:1]++;
+ const fresh=m!==prevMode||!hist.length&&!over;if(fresh){line=t.hi;mood='idle';prevBusy=false}
+ const spoken=/^(Claude|Bot): /.test(say)?say.replace(/^\w+: /,''):'';
+ if(over){const draw_=/Draw/.test(over),iWon=over.includes(human>0?'Black wins':'White wins');mood=draw_?'idle':iWon?'happy':'sad';line=draw_?"A draw. You're pretty good!":iWon?t.won:t.lost}
+ else if(busy){if(!prevBusy){mood='think';clearInterval(timer);timer=setInterval(()=>{if(!busy)return clearInterval(timer);line=pick(t.think);draw()},2200)}}
+ else if(!fresh&&prevMat){if(mat[1]<prevMat[1]){mood='shock';line=t.bad[0]}else if(mat[0]<prevMat[0]){mood='happy';line=spoken||t.good[0]}
+  else if(spoken&&say!==prevSay){mood='happy';line=spoken}else if(frozen){mood='shock';line="Hey! I can't move!"}else if(prevBusy){mood=inCheck(g,human)?'happy':'idle';line=inCheck(g,human)?'Check!':'Your turn.'}
+  else if(inCheck(g,-human)){mood='shock';line='My king!'}}
+ prevBusy=busy;prevSay=say;prevMat=mat;prevMode=m;draw()};
+foeUpdate();
+})();
+</script>
+<script>
+// FUngusReaper: the secret dealer. Appears in every game (100% spawn).
+const SHOP={3:{name:'Secret pawn',cost:20,type:1,info:'Moves up to 5 squares in any straight or diagonal line and destroys any piece.'},
+ 4:{name:'Secret king',cost:60,type:6,info:'Teleports to any empty square. Immortal. Replaces your king.'},
+ 5:{name:'Secret bishop',cost:100,type:3,info:'Teleports anywhere and kills any piece. Click it twice to swap places with a piece.'}};
+let points=0,inv={3:0,4:0,5:0},placing=null,paid=false,shopNote='Psst… I have rare pieces. Win games for points.';
+try{const d=JSON.parse(localStorage.getItem('dealer'));points=+d.points||0;for(const k in inv)inv[k]=+d.inv[k]||0}catch(e){}
+(()=>{
+const box=document.createElement('div');box.id='dealer';
+box.innerHTML=`<div class="dhead"><svg viewBox="0 0 100 100" role="img" aria-label="FUngusReaper, a figure in a top hat with a question mark for a face"><circle cx="50" cy="66" r="30" fill="#2b2038" stroke="#b58be0" stroke-width="3"/><path d="M30 8h40v30H30z" fill="#0b0b0d" stroke="#b58be0" stroke-width="2"/><path d="M30 28h40v8H30z" fill="#7a3fb0"/><rect x="14" y="36" width="72" height="8" rx="4" fill="#0b0b0d" stroke="#b58be0" stroke-width="2"/><text x="50" y="83" text-anchor="middle" font="bold" font-size="40" font-family="Georgia,serif" font-weight="700" fill="#f2b632">?</text></svg><div><b>FUngusReaper</b><div id="dnote" class="m" aria-live="polite"></div><b id="pts"></b></div></div><div id="goods"></div>`;
+$('left').appendChild(box);
+for(const k in SHOP){const s=SHOP[k],r=document.createElement('div');r.className='good';
+ r.innerHTML=`<div><b class="pname">${s.name}</b><div class="m">${s.info}</div></div><div class="row"><button class="u" data-buy="${k}">Buy · ${s.cost}</button><button class="u" data-use="${k}"></button></div>`;$('goods').appendChild(r)}
+$('goods').onclick=e=>{const d=e.target.dataset;
+ if(d.buy){const s=SHOP[d.buy];if(points<s.cost)shopNote=`You need ${s.cost-points} more points.`;else{points-=s.cost;inv[d.buy]++;shopNote=`A fine choice. Press Place to use your ${s.name.toLowerCase()}.`}}
+ if(d.use){placing=placing===+d.use?null:+d.use;sel=grab=null;ctl=false;shopNote=!placing?'Put away.':placing===4?'Click your king or an empty square.':'Click an empty square, or one of your pieces to upgrade it.'}
+ dealerUpdate();render()};
+const row=document.createElement('div');row.className='row';row.innerHTML='<input id="amount" type="number" min="1" step="1" placeholder="Points" aria-label="Points to add"><button class="u" id="addpts">Add</button>';$('admin').appendChild(row);
+$('addpts').onclick=()=>{const n=Math.floor(+$('amount').value);if(!(n>0))return;points=points===Infinity?points:Math.min(points+n,1e9);$('amount').value='';shopNote=`${n} points added.`;dealerUpdate()};
+})();
+function dealerUpdate(){
+ if(!hist.length&&!over)paid=false;
+ if(over&&!paid&&mode()!=='two'&&over.includes(human>0?'White wins':'Black wins')){paid=true;points+=10;shopNote='You won! +10 points.'}
+ if($('dnote').textContent!==shopNote){$('dnote').textContent=shopNote;speak('dealer',shopNote)}$('pts').textContent=`Points: ${points===Infinity?'∞':points}`;
+ for(const k in SHOP){const b=document.querySelector(`[data-use="${k}"]`);b.textContent=`Place (${inv[k]===Infinity?'∞':inv[k]})`;b.disabled=!inv[k];b.setAttribute('aria-pressed',placing===+k)}
+ try{localStorage.setItem('dealer',JSON.stringify({points:String(points),inv:{3:String(inv[3]),4:String(inv[4]),5:String(inv[5])}}))}catch(e){}}
+function placeSecret(i){
+ if(over||busy||(mode()!=='two'&&g.t!==human)){shopNote='Wait for your turn in a running game.';return dealerUpdate()}
+ const k=placing,s=SHOP[k],me=mine(),p=g.b[i];
+ if(p*me<0||(Math.abs(p)===6&&k!==4)||(k===4&&p&&Math.abs(p)!==6)){shopNote='Not on that square.';return dealerUpdate()}
+ inv[k]--;placing=null;shopNote=`${s.name} is on the board.`;
+ edit(()=>{g={...g,b:g.b.slice(),k:g.k.slice()};if(k===4)for(let j=0;j<64;j++)if(g.b[j]===6*me){g.b[j]=0;g.k[j]=0}g.b[i]=s.type*me;g.k[i]=k})}
+dealerUpdate();render();
+// Reset: wipes points, ∞, bought pieces, the secret panel and the current game
+$('resetall').onclick=()=>{points=0;for(const k in inv)inv[k]=0;taps=0;run=0;clicks=[];closePanel();$('amount').value='';reset();shopNote='Everything has been reset.';dealerUpdate()};
+// 5 quick taps on a secret piece's name: unlimited supply of all three
+let taps=0,tapAt=0,tapped=null;
+$('goods').addEventListener('click',e=>{const t=e.target.closest('.pname');if(!t)return;const n=Date.now();taps=t===tapped&&n-tapAt<1200?taps+1:1;tapped=t;tapAt=n;
+ if(taps===5){taps=0;for(const k in SHOP)inv[k]=Infinity;shopNote='∞ secret pawns, kings and bishops. Enjoy.';dealerUpdate()}});
+// 10 quick title clicks: infinite points
+let run=0,lastTap=0;
+$('title').addEventListener('click',()=>{const n=Date.now();run=n-lastTap<1200?run+1:1;lastTap=n;
+ if(run===10){run=0;points=Infinity;shopNote='∞ points! My whole shop is yours.';dealerUpdate()}});
+</script>
+<script>
+// Sound: spoken voices where the device has them, otherwise cartoon blips
+(()=>{
+const row=document.createElement('label');row.innerHTML='Sound <select id="sound"><option value="voice">Voices</option><option value="beep">Blips</option><option value="off">Off</option></select>';
+$('new').parentNode.before(row);
+try{const v=localStorage.getItem('sound');if(v)$('sound').value=v}catch(e){}
+// pitch, speed, blip wave
+const V={easy:[1.8,1.1,'sine',620],medium:[1.2,1,'triangle',440],hard:[.6,.95,'square',200],expert:[1.4,.9,'triangle',330],imp:[.1,.8,'sawtooth',100],claude:[1,1,'sine',390],gpt:[1.1,1.05,'square',520],dealer:[.4,.8,'sawtooth',150]};
+let ac=null,ready=false;
+const unlock=()=>{ready=true;try{ac=ac||new AudioContext();ac.resume()}catch(e){}};
+addEventListener('pointerdown',unlock,true);addEventListener('keydown',unlock,true);
+function blips(text,v){if(!ac)return;const n=Math.min(14,Math.ceil(text.length/3));
+ for(let i=0;i<n;i++){const o=ac.createOscillator(),a=ac.createGain(),t=ac.currentTime+i*.085;o.type=v[2];o.frequency.value=v[3]*(.85+Math.random()*.35);
+  a.gain.setValueAtTime(.07,t);a.gain.exponentialRampToValueAtTime(.001,t+.07);o.connect(a).connect(ac.destination);o.start(t);o.stop(t+.075)}}
+function speak(text,who){const how=$('sound').value;if(!ready||how==='off'||!text)return;const v=V[who],s=window.speechSynthesis;
+ if(how==='voice'&&s&&s.getVoices().length){const u=new SpeechSynthesisUtterance(text);u.pitch=v[0];u.rate=v[1];u.lang='en-US';u.onerror=e=>{if(!/cancel|interrupt/.test(e.error))blips(text,v)};if(who!=='dealer')s.cancel();s.speak(u)}
+ else blips(text,v)}
+window.speechSynthesis?.getVoices();
+for(const[id,who]of[['talk',mode],['dnote',()=>'dealer']]){let last=$(id).textContent;
+ new MutationObserver(()=>{const t=$(id).textContent;if(t!==last){last=t;speak(t,who())}}).observe($(id),{childList:true,characterData:true,subtree:true})}
+$('sound').onchange=()=>{window.speechSynthesis?.cancel();try{localStorage.setItem('sound',$('sound').value)}catch(e){}unlock();speak('Sound check.',mode()==='two'?'medium':mode())};
+})();
+</script>
+
+</body></html>
