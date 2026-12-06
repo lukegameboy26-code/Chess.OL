@@ -1,45 +1,39 @@
-# Chess.OL
-Click any chess piece to see format and if you see a yellow square means you can destroy that chess piece. 
-Breaking voice may cause Web disclosure or constant use, so might turn voice off. 
-Moving a king without protection might not work. 
-Claude was used for this game. 
-No copyright app just a game. 
+#Chess Overlord, Read before play. 
+♟️ Chess Overlord (Chess.OL)
 
-Github's copilot was sponsored for this text. 
+Welcome to Chess Overlord, an interactive chess game built for players who enjoy strategy, challenges, and competition!
 
-There is no protection in this game. 
+🎮 Play Online:
+https://lukegameboy26-code.github.io/Chess.OL/
 
-Game instructions:
-Warning:
-Game includes smart ai's and rookies will need to stick to easy to medium modes. 
-Game has lag so beware. 
+✨ Features
 
+- ♟️ Interactive chessboard
+- 🔊 Voice controls
+- ↩️ Undo moves
+- 🔄 Reset game
+- 📜 Move history
+- 🤫 Secret admin panel
+- ⚔️ Chess gameplay
 
-ChatGPT Note: 
-♟️ WELCOME TO CHESS.OL! ♟️
+🎯 How to Play
 
-Think you're smart enough to win? Test your chess skills!
-
-🎮 How to Play
-
-1. Open the chessboard.
-2. Select one of your pieces.
-3. Choose a highlighted square to move.
+1. Open Chess Overlord.
+2. Select a chess piece.
+3. Choose a legal destination.
 4. Take turns with your opponent.
-5. Try to capture the opponent's king!
+5. Checkmate to win!
 
-🏆 Your Goal: Checkmate your opponent and become the CHESS MASTER!
+🏆 Goal
 
-⭐ Features
+Become the ultimate Chess Overlord!
 
-- Interactive chessboard
-- Legal chess moves
-- Move back and restart
-- Beginner-friendly controls
-- Play freely and test your strategies
+🌐 Play Now
 
-🔥 Ready to play?
+"CLICK HERE TO PLAY CHESS OVERLORD!" (https://lukegameboy26-code.github.io/Chess.OL/)
 
-👉 https://lukegameboy26-code.github.io/Chess.OL/
+---
 
-GOOD LUCK & HAVE FUN! ♟️
+Made by LukeGameBoy26 ❤️
+
+© 2026 Chess Overlord. All rights reserved.
